@@ -8,7 +8,7 @@ export const contract = contractFromJson<Contract>(contractJson);
 function createDbClient() {
   return postgres({
     contract,
-    url: process.env["DATABASE_URL"],
+    url: process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
   });
 }
 
