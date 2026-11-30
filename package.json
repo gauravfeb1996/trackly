@@ -14,6 +14,7 @@
     "@prisma/client": "^7.10.1",
     "@prisma/orm-postgres": "^8.0.0-rc.25",
     "@radix-ui/react-slot": "^1.5.0",
+    "@sentry/nextjs": "^11.21.0",
     "@tanstack/react-query": "^5.108.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

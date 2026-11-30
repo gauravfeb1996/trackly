@@ -1,0 +1,11 @@
+Agent skills awaiting approval: @prisma/orm-postgres, prisma.
+Run "pnpm approve" to review them.
+✓ Lockfile passes supply-chain policies (verified 3m ago)
+
+Error: ERR_PNPM_IGNORED_BUILDS
+
+  × adding a new package
+  ╰─▶ Ignored build scripts: esbuild@0.28.2
+  help: Run "pnpm approve-builds" to pick which dependencies should be allowed
+        to run scripts.
+
