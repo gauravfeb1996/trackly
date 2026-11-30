@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-
 import { applicationSchema } from "@/app/_components/applications/application-schema";
 import { db } from "@/lib/db";
+import { or } from "@prisma/orm-postgres/orm-client";
+import { sanitizeApplication } from "@/lib/sanitize-application";
 
 const DEFAULT_CANDIDATE = {
   name: "Gaurav",
@@ -103,6 +104,111 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Failed to save application in the database." },
       { status: 500 },
+    );
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+
+    // Pagination
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(searchParams.get("limit")) || 10)
+    );
+
+    const offset = (page - 1) * limit;
+
+    // Filters
+    const search = searchParams.get("search")?.trim() || "";
+    const stage = searchParams.get("stage")?.trim() || "";
+    const status = searchParams.get("status")?.trim() || "";
+
+    // Start with Application collection
+    let filteredQuery = db.orm.public.Application;
+
+    // Search by company name OR designation
+    if (search) {
+      const pattern = `%${search}%`;
+
+      // First find companies matching the search text
+      const matchingCompanies = await db.orm.public.Company
+        .where((company) => company.name.ilike(pattern))
+        .select("id")
+        .all();
+
+      const companyIds = matchingCompanies.map(
+        (company) => company.id
+      );
+
+      // Then filter applications by designation OR company ID
+      filteredQuery = filteredQuery.where((app) =>
+        companyIds.length > 0
+          ? or(
+            app.designation.ilike(pattern),
+            app.companyId.in(companyIds)
+          )
+          : app.designation.ilike(pattern)
+      );
+    }
+
+    // Filter by stage
+    if (stage) {
+      filteredQuery = filteredQuery.where((app) =>
+        app.stage.eq(stage)
+      );
+    }
+
+    // Filter by status
+    if (status) {
+      filteredQuery = filteredQuery.where((app) =>
+        app.status.eq(status)
+      );
+    }
+
+    // Fetch applications and count using the SAME filters
+    const [applications, aggResult] = await Promise.all([
+      filteredQuery
+        .include("company")
+        .orderBy((app) => app.createdOn.desc())
+        .limit(limit)
+        .offset(offset)
+        .all(),
+
+      filteredQuery.aggregate((agg) => ({
+        total: agg.count(),
+      })),
+    ]);
+
+    const totalCount = aggResult.total;
+    const totalPages = Math.ceil(totalCount / limit);
+    const sanitizedApplications = applications.map(
+      sanitizeApplication
+    );
+
+    return NextResponse.json({
+      success: true,
+      data: sanitizedApplications,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to fetch applications:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Failed to fetch applications",
+      },
+      { status: 500 }
     );
   }
 }

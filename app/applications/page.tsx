@@ -1,10 +1,9 @@
+
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ChevronLeft,
-  ChevronRight,
   LayoutGrid,
   List,
   Plus,
@@ -15,141 +14,95 @@ import {
   ApplicationsTable,
   type Application,
 } from "@/app/_components/applications/applications-table";
-import {
-  type SavedApplication,
-} from "@/app/_components/applications/application-schema";
-import { readSavedApplications } from "@/app/_components/applications/application-storage";
+
 import { HeaderActions } from "@/app/_components/dashboard/header-actions";
 import { PageHeader } from "@/app/_components/dashboard/page-header";
 import { Button } from "@/app/_components/ui/button";
 import { Card } from "@/app/_components/ui/card";
 import { Input } from "@/app/_components/ui/input";
+import { Pagination } from "@/app/_components/ui/pagination";
 import { Select } from "@/app/_components/ui/select";
 import { cn } from "@/lib/utils";
+import { useApiQuery } from "../hooks/use-api-query";
 
-const applications: Application[] = [
-  {
-    id: "google-senior-frontend",
-    company: "Google",
-    role: "Senior Frontend Engineer",
-    stage: "applied",
-    appliedOn: "Nov 16, 2026",
-    status: "active",
-    initials: "G",
-    accent: "bg-red-500",
-  },
-  {
-    id: "stripe-frontend",
-    company: "Stripe",
-    role: "Frontend Engineer",
-    stage: "interview",
-    appliedOn: "Nov 14, 2026",
-    status: "active",
-    initials: "S",
-    accent: "bg-indigo-500",
-  },
-  {
-    id: "atlassian-senior-frontend",
-    company: "Atlassian",
-    role: "Senior Frontend Engineer",
-    stage: "phone-screen",
-    appliedOn: "Nov 12, 2026",
-    status: "active",
-    initials: "A",
-    accent: "bg-blue-600",
-  },
-  {
-    id: "linear-react-developer",
-    company: "Linear",
-    role: "React Developer",
-    stage: "applied",
-    appliedOn: "Nov 10, 2026",
-    status: "active",
-    initials: "L",
-    accent: "bg-slate-800",
-  },
-  {
-    id: "amazon-frontend",
-    company: "Amazon",
-    role: "Frontend Engineer",
-    stage: "offer",
-    appliedOn: "Nov 08, 2026",
-    status: "offer",
-    initials: "a",
-    accent: "bg-amber-500",
-  },
-  {
-    id: "meta-software-engineer",
-    company: "Meta",
-    role: "Software Engineer",
-    stage: "rejected",
-    appliedOn: "Nov 05, 2026",
-    status: "rejected",
-    initials: "M",
-    accent: "bg-blue-600",
-  },
-  {
-    id: "microsoft-frontend",
-    company: "Microsoft",
-    role: "Frontend Engineer",
-    stage: "applied",
-    appliedOn: "Nov 03, 2026",
-    status: "active",
-    initials: "M",
-    accent: "bg-sky-600",
-  },
-  {
-    id: "zalando-frontend-developer",
-    company: "Zalando",
-    role: "Frontend Developer",
-    stage: "interview",
-    appliedOn: "Oct 30, 2026",
-    status: "active",
-    initials: "Z",
-    accent: "bg-orange-500",
-  },
-];
-
-const pages = [1, 2, 3, 4, 5];
+// API response type
+interface ApplicationsResponse {
+  success: boolean;
+  data: Application[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+}
 
 export default function Page() {
-  const [savedApplications, setSavedApplications] = useState<
-    SavedApplication[]
-  >([]);
-  const [storageError, setStorageError] = useState<string | null>(null);
+  // Pagination
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
+  // Filters
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [stage, setStage] = useState("all");
+  const [status, setStatus] = useState("all");
+
+  // View
+  const [view, setView] = useState<"list" | "grid">("list");
+
+  // Debounce search
   useEffect(() => {
-    try {
-      const saved = readSavedApplications();
-      startTransition(() => setSavedApplications(saved));
-    } catch (error) {
-      startTransition(() =>
-        setStorageError(
-          error instanceof Error
-            ? `Unable to load saved applications: ${error.message}`
-            : "Unable to load saved applications from this browser.",
-        ),
-      );
-    }
-  }, []);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
 
-  const displayedApplications: Application[] = [
-    ...applications,
-    ...savedApplications.map((application) => ({
-      id: application.id,
-      company: application.companyName,
-      role: application.jobTitle,
-      stage: application.stage,
-      appliedOn: new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-      }).format(new Date(`${application.appliedDate}T00:00:00`)),
-      status: application.status,
-      initials: application.companyName.charAt(0).toUpperCase(),
-      accent: "bg-orange-500",
-    })),
-  ];
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // API query parameters
+  const params = {
+    page,
+    limit,
+    search: debouncedSearch,
+    stage: stage === "all" ? "" : stage,
+    status: status === "all" ? "" : status,
+  };
+
+  // Fetch applications
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+    error,
+  } = useApiQuery<ApplicationsResponse>(
+    ["applications"],
+    "/api/applications",
+    params,
+    {
+      placeholderData: (previousData) => previousData,
+    }
+  );
+
+  const applications = response?.data ?? [];
+  const pagination = response?.pagination;
+
+  const totalPages = pagination?.totalPages ?? 0;
+  const totalCount = pagination?.totalCount ?? 0;
+
+  // Reset page when filters change
+  const handleStageChange = (value: string) => {
+    setStage(value);
+    setPage(1);
+  };
+
+  const handleStatusChange = (value: string) => {
+    setStatus(value);
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -157,15 +110,18 @@ export default function Page() {
         <HeaderActions />
       </PageHeader>
 
+      {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             Applications
           </h1>
+
           <p className="mt-1 text-muted">
             Track all your job applications in one place.
           </p>
         </div>
+
         <Button variant="primary" asChild>
           <Link href="/applications/create">
             <Plus className="size-4" />
@@ -174,26 +130,33 @@ export default function Page() {
         </Button>
       </div>
 
-      {storageError && (
+      {/* API error */}
+      {error && (
         <p
           role="alert"
           className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
         >
-          {storageError}
+          Failed to load applications. Please try again.
         </p>
       )}
 
       <Card className="p-4">
         {/* Filters */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Search */}
           <div className="relative flex-1 lg:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+
             <Input
               placeholder="Search by company or role..."
               className="h-11 pl-10"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
             />
           </div>
+
           <div className="flex flex-wrap items-center gap-3">
+            {/* Stage */}
             <Select
               options={[
                 { value: "all", label: "All Stages" },
@@ -203,8 +166,11 @@ export default function Page() {
                 { value: "offer", label: "Offer" },
                 { value: "rejected", label: "Rejected" },
               ]}
-              defaultValue="all"
+              value={stage}
+              onChange={handleStageChange}
             />
+
+            {/* Status */}
             <Select
               options={[
                 { value: "all", label: "All Status" },
@@ -212,29 +178,38 @@ export default function Page() {
                 { value: "offer", label: "Offer" },
                 { value: "rejected", label: "Rejected" },
               ]}
-              defaultValue="all"
+              value={status}
+              onChange={handleStatusChange}
             />
-            <Select
-              options={[
-                { value: "3m", label: "Last 3 Months" },
-                { value: "1m", label: "Last Month" },
-                { value: "6m", label: "Last 6 Months" },
-                { value: "1y", label: "Last Year" },
-              ]}
-              defaultValue="3m"
-            />
+
+            {/* View toggle */}
             <div className="flex items-center rounded-xl border border-input bg-background p-1">
               <button
                 type="button"
-                className="grid size-8 place-items-center rounded-lg bg-secondary text-primary"
+                onClick={() => setView("list")}
+                className={cn(
+                  "grid size-8 place-items-center rounded-lg transition-colors",
+                  view === "list"
+                    ? "bg-secondary text-primary"
+                    : "text-muted hover:text-foreground"
+                )}
                 aria-label="List view"
+                aria-pressed={view === "list"}
               >
                 <List className="size-4" />
               </button>
+
               <button
                 type="button"
-                className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:text-foreground"
+                onClick={() => setView("grid")}
+                className={cn(
+                  "grid size-8 place-items-center rounded-lg transition-colors",
+                  view === "grid"
+                    ? "bg-secondary text-primary"
+                    : "text-muted hover:text-foreground"
+                )}
                 aria-label="Grid view"
+                aria-pressed={view === "grid"}
               >
                 <LayoutGrid className="size-4" />
               </button>
@@ -242,48 +217,54 @@ export default function Page() {
           </div>
         </div>
 
-        {/* Table */}
+        {/* Fetching indicator */}
+        {isFetching && !isLoading && (
+          <p
+            className="mt-3 text-xs text-muted"
+            aria-live="polite"
+          >
+            Updating applications...
+          </p>
+        )}
+
+        {/* Applications */}
         <div className="mt-4">
-          <ApplicationsTable data={displayedApplications} />
+          {isLoading ? (
+            <div className="py-12 text-center text-muted">
+              Loading applications...
+            </div>
+          ) : error ? (
+            <div className="py-12 text-center text-muted">
+              Unable to display applications.
+            </div>
+          ) : applications.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="font-medium">
+                No applications found
+              </p>
+
+              <p className="mt-1 text-sm text-muted">
+                Try changing your search or filters.
+              </p>
+            </div>
+          ) : (
+            <ApplicationsTable data={applications} />
+          )}
         </div>
 
         {/* Pagination */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-3 sm:flex-row">
-          <p className="text-sm text-muted">
-            Showing 1-{displayedApplications.length} of{" "}
-            {42 + savedApplications.length} applications
-          </p>
-          <nav className="flex items-center gap-1">
-            <button
-              type="button"
-              className="grid size-9 place-items-center rounded-lg border border-input text-muted transition-colors hover:bg-secondary hover:text-foreground"
-              aria-label="Previous page"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            {pages.map((page) => (
-              <button
-                key={page}
-                type="button"
-                className={cn(
-                  "grid size-9 place-items-center rounded-lg text-sm font-medium transition-colors",
-                  page === 1
-                    ? "bg-primary text-primary-foreground"
-                    : "border border-input text-foreground hover:bg-secondary",
-                )}
-              >
-                {page}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="grid size-9 place-items-center rounded-lg border border-input text-muted transition-colors hover:bg-secondary hover:text-foreground"
-              aria-label="Next page"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </nav>
-        </div>
+        <Pagination
+          currentPage={page}
+          hasNextPage={pagination?.hasNextPage ?? false}
+          hasPrevPage={pagination?.hasPrevPage ?? false}
+          isFetching={isFetching}
+          itemCount={applications.length}
+          itemLabel="applications"
+          onPageChange={setPage}
+          pageSize={limit}
+          totalCount={totalCount}
+          totalPages={totalPages}
+        />
       </Card>
     </div>
   );

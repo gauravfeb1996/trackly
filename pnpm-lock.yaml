@@ -79,7 +79,7 @@ importers:
         specifier: 16.4.6
         version: 16.4.6(@typescript-eslint/parser@8.73.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
       prisma:
-        specifier: ^8.0.0-rc.35
+        specifier: 8.0.0-rc.35
         version: 8.0.0-rc.35(@types/react@19.3.0)(arktype@2.2.10)(bare-buffer@3.7.3)(magicast@0.5.5)(supports-color@7.2.0)(typanion@3.14.0)(typescript@5.9.3)(ws@8.23.0)(zod@4.6.7)
       tailwindcss:
         specifier: 4.3.3
