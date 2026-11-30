@@ -25,9 +25,10 @@ import { Button } from "@/app/_components/ui/button";
 type ApplicationFormProps = {
   mode: "create" | "edit";
   initialValues: ApplicationFormValues;
-  onSubmit: (values: ApplicationFormValues) => void;
+  onSubmit: (values: ApplicationFormValues) => void | Promise<void>;
   cancelHref?: string;
   submissionError?: string | null;
+  isSubmitting?: boolean;
 };
 
 const sections: SchemaFormSection[] = [
@@ -156,6 +157,7 @@ export function ApplicationForm({
   onSubmit,
   cancelHref = "/applications",
   submissionError,
+  isSubmitting = false,
 }: ApplicationFormProps) {
   const formId = "application-form";
   const heading = mode === "create" ? "Add Application" : "Edit Application";
@@ -182,8 +184,17 @@ export function ApplicationForm({
           <Button variant="default" asChild>
             <Link href={cancelHref}>Cancel</Link>
           </Button>
-          <Button variant="primary" type="submit" form={formId}>
-            {mode === "create" ? "Save Application" : "Save Changes"}
+          <Button
+            variant="primary"
+            type="submit"
+            form={formId}
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Saving..."
+              : mode === "create"
+                ? "Save Application"
+                : "Save Changes"}
           </Button>
         </div>
       </div>

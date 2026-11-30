@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { ApplicationForm } from "@/app/_components/applications/application-form";
 import type { ApplicationFormValues } from "@/app/_components/applications/application-schema";
-import { saveApplication } from "@/app/_components/applications/application-storage";
+import { useToast } from "@/app/_components/ui/toast";
+import { useApiMutation } from "@/app/hooks/use-api-mutation";
 
 export function ApplicationCreatePage({
   initialValues,
@@ -13,21 +14,32 @@ export function ApplicationCreatePage({
   initialValues: ApplicationFormValues;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [submissionError, setSubmissionError] = useState<string | null>(null);
 
-  function handleSubmit(values: ApplicationFormValues) {
-    setSubmissionError(null);
-
-    try {
-      saveApplication(values);
+  const { mutate: saveApplication, isPending } = useApiMutation<any, ApplicationFormValues>({
+    url: "/api/applications",
+    method: "POST",
+    invalidateKeys: ["applications"],
+    successMessage: "Your application has been saved.",
+  }, {
+    onSuccess: () => {
+      toast.success("Data saved", "Your application has been saved.");
       router.push("/applications");
-    } catch (error) {
-      setSubmissionError(
-        error instanceof Error
-          ? `Unable to save this application: ${error.message}`
-          : "Unable to save this application. Please try again.",
-      );
+      router.refresh();
+    },
+    onError: (error) => {
+      setSubmissionError(error.message);
+      toast.error("Failed to save", error.message || "Unable to save this application. Please try again.");
     }
+  });
+
+  async function handleSubmit(values: ApplicationFormValues) {
+    if (isPending) {
+      return;
+    }
+    setSubmissionError(null);
+    saveApplication(values);
   }
 
   return (
@@ -36,6 +48,7 @@ export function ApplicationCreatePage({
       initialValues={initialValues}
       onSubmit={handleSubmit}
       submissionError={submissionError}
+      isSubmitting={isPending}
     />
   );
 }

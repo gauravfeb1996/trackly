@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Inter } from "next/font/google";
 import "./globals.css";
+import { ToastProvider } from "@/app/_components/ui/toast";
+import QueryProvider from "@/lib/query-provider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -22,7 +24,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="scroll-smooth">
       <body className={` ${inter.variable} ${geistSans.variable} antialiased`}>
-        {children}
+        <QueryProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </QueryProvider>
       </body>
     </html>
   );

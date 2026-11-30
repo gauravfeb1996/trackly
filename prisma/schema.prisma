@@ -1,0 +1,56 @@
+// use prisma-8
+
+model Candidate {
+  id           String        @id @onCreate(uuid())
+  name         String
+  email        String        @unique
+  applications Application[]
+  resumes      Resume[]
+}
+
+model Resume {
+  id           String        @id @onCreate(uuid())
+  resumeLink   String        @map("resume_link")
+  candidateId  String        @map("candidate_id")
+  candidate    Candidate     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  name         String
+  createdAt    DateTime      @default(now()) @map("created_at")
+  applications Application[]
+}
+
+model Company {
+  id             String        @id @onCreate(uuid())
+  name           String
+  logo           String?
+  url            String?
+  isVerified     Boolean       @default(false) @map("is_verified")
+  normalisedName String        @map("normalised_name")
+  applications   Application[]
+}
+
+model Application {
+  id           String             @id @onCreate(uuid())
+  designation  String
+  candidateId  String             @map("candidate_id")
+  candidate    Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  stage        String
+  status       String
+  createdOn    DateTime           @default(now()) @map("created_on")
+  trackingUrl  String?            @map("tracking_url")
+  currentSteps String?            @map("current_steps")
+  myNotes      String?            @map("my_notes")
+  companyId    String             @map("company_id")
+  company      Company            @relation(fields: [companyId], references: [id])
+  resumeId     String?            @map("resume_id")
+  resume       Resume?            @relation(fields: [resumeId], references: [id])
+  steps        ApplicationStep[]
+}
+
+model ApplicationStep {
+  id            String      @id @onCreate(uuid())
+  applicationId String      @map("application_id")
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  stepName      String      @map("step_name")
+  stepDate      DateTime    @map("step_date")
+  notes         String?
+}
