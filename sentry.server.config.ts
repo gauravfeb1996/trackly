@@ -3,7 +3,9 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
-if (process.env.NODE_ENV === "production") {
+const isProduction =
+  process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+if (isProduction) {
   Sentry.init({
     dsn: process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN,
 
