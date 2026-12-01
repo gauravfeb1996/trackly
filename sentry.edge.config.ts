@@ -4,11 +4,11 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
-const isProduction =
-  process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
-if (isProduction) {
+if (process.env.SENTRY_ENABLED === "true") {
   Sentry.init({
-    dsn: process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN,
+    dsn: process.env.SENTRY_DSN,
+
+    environment: "production",
 
     // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
     tracesSampleRate: 1,
