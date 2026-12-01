@@ -1,21 +1,9 @@
 import * as Sentry from "@sentry/nextjs";
 
-Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-
-  environment: process.env.VERCEL_ENV,
-
-  debug: true,
-
-  beforeSend(event) {
-    if (process.env.VERCEL_ENV !== "production") {
-      return null;
-    }
-
-    return event;
-  },
-
-  tracesSampler: () => {
-    return process.env.VERCEL_ENV === "production" ? 1 : 0;
-  },
-});
+if (process.env.NEXT_PUBLIC_VERCEL_ENV === "production") {
+  Sentry.init({
+    dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    environment: "production",
+    tracesSampleRate: 1,
+  });
+}
